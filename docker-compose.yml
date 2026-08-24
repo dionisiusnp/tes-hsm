@@ -1,0 +1,51 @@
+services:
+
+  db:
+    image: mysql:8.4
+    container_name: marketplace-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-verysecret}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-tes_backend}
+      MYSQL_USER: ${MYSQL_USER:-marketplace}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-marketplace}
+    ports:
+      # Port host dibuat 3307 supaya tidak bentrok dengan MySQL lokal di 3306.
+      - "${MYSQL_HOST_PORT:-3307}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: marketplace-backend:latest
+    container_name: marketplace-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        # App baru start setelah health check MySQL berhasil.
+        condition: service_healthy
+    environment:
+      DB_URL: "jdbc:mysql://db:3306/${MYSQL_DATABASE:-tes_backend}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Jakarta"
+      DB_USERNAME: ${MYSQL_USER:-marketplace}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-marketplace}
+      SERVER_PORT: "8055"
+      JPA_DDL_AUTO: update
+      JPA_SHOW_SQL: "false"
+      JWT_SECRET: ${JWT_SECRET:-gantiSecretIniDenganNilaiAcakMinimal32KarakterUntukProduksi}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      SUPERADMIN_NAMA: ${SUPERADMIN_NAMA:-Super Admin}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-superadmin@marketplace.test}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-superadmin123}
+    ports:
+      - "${APP_HOST_PORT:-8055}:8055"
+
+volumes:
+  mysql-data:
