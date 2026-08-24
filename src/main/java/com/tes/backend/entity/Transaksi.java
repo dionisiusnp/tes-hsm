@@ -53,4 +53,8 @@ public class Transaksi {
 
     @OneToMany(mappedBy = "transaksi", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TransaksiItem> items;
+    
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User pembeli;
 }
