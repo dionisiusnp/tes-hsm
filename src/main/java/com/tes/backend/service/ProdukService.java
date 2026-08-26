@@ -1,7 +1,10 @@
 package com.tes.backend.service;
 
 import com.tes.backend.entity.Produk;
+import com.tes.backend.exception.ConflictException;
+import com.tes.backend.exception.ResourceNotFoundException;
 import com.tes.backend.repository.ProdukRepository;
+import com.tes.backend.repository.TransaksiRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -12,6 +15,7 @@ import java.util.List;
 public class ProdukService {
 
     private final ProdukRepository repo;
+    private final TransaksiRepository TransRepo;
 
     public List<Produk> findAll() {
         return repo.findAll();
@@ -19,7 +23,7 @@ public class ProdukService {
 
     public Produk findById(Long id) {
         return repo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Produk tidak ditemukan: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Produk dengan id:"+id+" tidak ditemukan: "));
     }
 
     public Produk save(Produk produk) {
@@ -27,6 +31,7 @@ public class ProdukService {
     }
 
     public Produk update(Long id, Produk data) {
+        this.findById(id);
         Produk existing = findById(id);
         existing.setNama(data.getNama());
         existing.setDeskripsi(data.getDeskripsi());
@@ -40,6 +45,18 @@ public class ProdukService {
     }
 
     public void delete(Long id) {
+        this.findById(id);
+
+        if (TransRepo.existsByProdukId(id)) {
+            throw new ConflictException(
+                    "Produk tidak dapat dihapus karena sudah digunakan dalam transaksi"
+            );
+        }
+
         repo.deleteById(id);
+    }
+
+    public List<Produk> saveAll(List<Produk> produk) {
+        return repo.saveAll(produk);
     }
 }
