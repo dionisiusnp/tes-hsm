@@ -1,5 +1,6 @@
 package com.tes.backend.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -13,6 +14,7 @@ import static java.util.Map.entry;
 @RequestMapping("/dummy")
 public class DummyController {
 
+    @Operation(summary = "Ambil semua dummy produk")
     @GetMapping("/produk")
     public List<Map<String, Object>> produk() {
         return List.of(
@@ -84,6 +86,7 @@ public class DummyController {
         );
     }
 
+    @Operation(summary = "Ambil semua dummy transaksi")
     @GetMapping("/transaksi")
     public List<Map<String, Object>> transaksi() {
         return List.of(
